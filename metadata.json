@@ -1,0 +1,6 @@
+{
+  "name": "CUT // 26 — The 2026 Director's Cut",
+  "description": "Turn your 2026 chaos into a bright, gallery-grade Swiss print, indie film poster, vinyl sleeve, or thermal receipt in 45 seconds.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
