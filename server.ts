@@ -100,11 +100,39 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
-    app.get('*', (_req, res) => {
+    app.use(express.static(distPath, { index: false }));
+    app.get('*', (req, res) => {
       const indexFile = path.join(distPath, 'index.html');
       if (fs.existsSync(indexFile)) {
-        res.sendFile(indexFile);
+        let html = fs.readFileSync(indexFile, 'utf8');
+        if (html.includes('content="/og-image.png"')) {
+          const envOrigin = process.env.SITE_URL || process.env.APP_URL;
+          let origin: string | null = null;
+          if (envOrigin && envOrigin !== 'MY_APP_URL') {
+            try {
+              const parsed = new URL(envOrigin);
+              if (parsed.protocol === 'https:' || parsed.protocol === 'http:') {
+                origin = parsed.origin;
+              }
+            } catch {
+              origin = null;
+            }
+          }
+          if (!origin) {
+            const rawProto = (req.headers['x-forwarded-proto'] as string | undefined)?.split(',')[0]?.trim() || req.protocol;
+            const rawHost = (req.headers['x-forwarded-host'] as string | undefined)?.split(',')[0]?.trim() || req.get('host') || '';
+            if ((rawProto === 'https' || rawProto === 'http') && /^[a-zA-Z0-9.-]+(:\d{1,5})?$/.test(rawHost)) {
+              origin = `${rawProto}://${rawHost}`;
+            }
+          }
+          if (origin) {
+            const ogImageUrl = `${origin}/og-image.png`;
+            html = html
+              .replaceAll('content="/og-image.png"', `content="${ogImageUrl}"`)
+              .replace('</head>', `    <meta property="og:url" content="${origin}/" />\n    <link rel="canonical" href="${origin}/" />\n  </head>`);
+          }
+        }
+        res.type('html').send(html);
       } else {
         res.status(404).send('Build output not found.');
       }

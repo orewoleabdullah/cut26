@@ -1,5 +1,7 @@
 # CUT // 26 — The 2026 Director's Cut
 
+![CUT // 26 — Your year wasn't a playlist. Make it a poster.](./public/og-image.png)
+
 > *"Your year wasn't a playlist. Make it a poster."*
 
 **CUT // 26** is a mobile-first interactive editorial poster studio for December 2026. Answer 5 rapid-fire prompts in under 45 seconds, and the backend editorial engine transforms your raw answers into razor-sharp, deadpan poster copy rendered across **4 switchable, solid-ink typographic templates** with **live HTML5 Canvas photo shaders**, **draggable stamps**, **procedural Web Audio sound design**, and **high-DPI PNG export** built for Instagram Stories, WhatsApp Status, and social posts.
@@ -84,9 +86,15 @@ Synthesized entirely via the native **Web Audio API** (`src/utils/soundEngine.ts
 
 ```text
 .
-├── index.html                        # HTML entry point, meta tags, Google Fonts
+├── api/
+│   ├── generate-cut.ts               # Vercel Serverless Function (POST /api/generate-cut)
+│   └── health.ts                     # Vercel Serverless Function (GET /api/health)
+├── public/
+│   └── og-image.png                  # 1200×630 OpenGraph & Twitter share card
+├── index.html                        # HTML entry point, OG/Twitter/JSON-LD metadata, fonts
 ├── metadata.json                     # App metadata and server-side Gemini capability
 ├── package.json                      # Scripts & dependencies
+├── vercel.json                       # Vercel build, function timeout & SPA rewrites
 ├── server.ts                         # Express server (Vite middleware in dev, dist/ in prod)
 ├── server/
 │   └── geminiService.ts              # Server-only @google/genai copywriter & JSON schema
@@ -242,8 +250,10 @@ See [`walkthrough.md`](./walkthrough.md) for the full pre-deployment audit summa
 The repository includes Vercel Serverless Functions (`api/health.ts` and `api/generate-cut.ts`) and `vercel.json` so `/api/*` routes run automatically alongside the Vite SPA bundle:
 
 1. Push the repository to GitHub/GitLab/Bitbucket and import it into Vercel.
-2. In **Project Settings → Environment Variables**, add `GEMINI_API_KEY` with your Gemini API key (for Production, Preview, and Development as needed).
+2. In **Project Settings → Environment Variables**, add `GEMINI_API_KEY` with your Gemini API key (get one at [aistudio.google.com/apikey](https://aistudio.google.com/apikey)) for Production, Preview, and Development as needed.
 3. Deploy (or redeploy after adding the environment variable). `vercel.json` handles building `dist/`, routing `/api/*` to serverless functions, and setting a 30s timeout on `api/generate-cut.ts`.
+
+> **Social Share Preview (`og-image.png`):** `index.html` includes OpenGraph, Twitter Card, and Schema.org `WebApplication` metadata pointing to `/og-image.png` (`1200×630`). At build time (`vite.config.ts`) and runtime (`server.ts`), relative OG paths are automatically rewritten to absolute `https://` URLs using `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` on Vercel or request headers on Node.js deployments. Optionally set `SITE_URL` if you want to pin a custom domain.
 
 ### Node.js / Docker / Cloud Run
 Build the frontend and start the production Express server:
