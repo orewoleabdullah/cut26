@@ -211,8 +211,8 @@ export function MicroForm({
 
         {/* Crisp Gallery Off-White Card */}
         <div
-          className="bg-[#F7F7F2] text-[#0D0D0D] border-2 border-[#0D0D0D] p-5 sm:p-8 overflow-hidden"
-          style={{ boxShadow: '6px 6px 0px #FF3B00' }}
+          className="bg-[#F7F7F2] text-[#0D0D0D] border-2 border-[#0D0D0D] p-4 sm:p-8 overflow-hidden"
+          style={{ boxShadow: '5px 5px 0px #FF3B00' }}
         >
           <AnimatePresence mode="wait" custom={direction}>
             <motion.div
@@ -606,7 +606,7 @@ export function MicroForm({
                         aria-label="Upload lead still photo"
                       />
 
-                      <div className="flex items-center justify-between gap-3">
+                      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                         <div className="flex items-center gap-3 min-w-0">
                           {initialPhotoSrc && (
                             <div className="border-2 border-[#0D0D0D] shrink-0">
@@ -621,7 +621,7 @@ export function MicroForm({
                             </div>
                           )}
 
-                          <div>
+                          <div className="min-w-0">
                             <div
                               className="text-xs font-bold uppercase tracking-[0.12em] text-[#0D0D0D]"
                               style={{ fontFamily: '"JetBrains Mono", monospace' }}
@@ -634,13 +634,13 @@ export function MicroForm({
                           </div>
                         </div>
 
-                        <div className="flex items-center gap-2 shrink-0">
+                        <div className="flex items-center gap-2 shrink-0 w-full sm:w-auto">
                           <button
                             type="button"
                             onClick={() => fileInputRef.current?.click()}
-                            className="inline-flex items-center gap-1.5 min-h-[40px] px-3.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#CCFF00] text-xs font-bold text-[#0D0D0D] transition-colors cursor-pointer whitespace-nowrap"
+                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 min-h-[42px] sm:min-h-[40px] px-3.5 border-2 border-[#0D0D0D] bg-white hover:bg-[#CCFF00] text-xs font-bold text-[#0D0D0D] transition-colors cursor-pointer whitespace-nowrap"
                           >
-                            <ImagePlus className="w-3.5 h-3.5 text-[#FF3B00]" strokeWidth={2.2} aria-hidden="true" />
+                            <ImagePlus className="w-3.5 h-3.5 text-[#FF3B00] shrink-0" strokeWidth={2.2} aria-hidden="true" />
                             <span>{initialPhotoSrc ? 'Replace' : '+ Add Lead Still'}</span>
                           </button>
 
@@ -649,7 +649,7 @@ export function MicroForm({
                               type="button"
                               onClick={() => onPhotoChange(null)}
                               aria-label="Remove lead still"
-                              className="min-h-[40px] min-w-[40px] border-2 border-[#0D0D0D] bg-white hover:bg-[#FF3B00] flex items-center justify-center text-[#0D0D0D] cursor-pointer"
+                              className="min-h-[42px] min-w-[42px] sm:min-h-[40px] sm:min-w-[40px] border-2 border-[#0D0D0D] bg-white hover:bg-[#FF3B00] flex items-center justify-center text-[#0D0D0D] cursor-pointer shrink-0"
                             >
                               <X className="w-4 h-4" strokeWidth={2.2} aria-hidden="true" />
                             </button>

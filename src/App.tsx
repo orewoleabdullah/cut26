@@ -161,7 +161,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#0D0D0D] text-[#F7F7F2]">
+    <div className="min-h-[100dvh] flex flex-col bg-[#0D0D0D] text-[#F7F7F2]">
       <TopBar
         onGoHome={() => {
           setApiError(null);

@@ -153,7 +153,9 @@ export const PosterStage = forwardRef<HTMLDivElement, PosterStageProps>(
                       boxShadow: '3px 3px 0px #0D0D0D',
                     }}
                     className={`absolute z-30 px-2.5 py-1.5 border-2 border-[#0D0D0D] bg-[#F7F7F2] text-[#0D0D0D] select-none ${
-                      interactiveStamps ? 'cursor-grab active:cursor-grabbing' : 'pointer-events-none'
+                      interactiveStamps
+                        ? 'cursor-grab active:cursor-grabbing touch-none'
+                        : 'pointer-events-none'
                     }`}
                     aria-label={`${stamp.label} editorial stamp`}
                   >

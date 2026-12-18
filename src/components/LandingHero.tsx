@@ -73,7 +73,7 @@ export function LandingHero({ onStart, onInspectSample }: LandingHeroProps) {
             indie film poster, vinyl sleeve, or thermal receipt in 45 seconds.
           </p>
 
-          <div className="mt-8 flex flex-wrap items-center gap-3.5">
+          <div className="mt-8 flex flex-col sm:flex-row sm:flex-wrap items-stretch sm:items-center gap-3 sm:gap-3.5">
             <motion.button
               type="button"
               onClick={() => {
@@ -141,15 +141,15 @@ export function LandingHero({ onStart, onInspectSample }: LandingHeroProps) {
               }}
               className="group text-left bg-[#F7F7F2] text-[#0D0D0D] border-2 border-[#F7F7F2] hover:border-[#FF3B00] transition-transform duration-150 hover:-translate-y-1 p-4 flex flex-col items-center gap-3.5 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#CCFF00]"
             >
-              <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#0D0D0D]">
+              <div className="w-full flex items-center justify-between gap-2 pb-2.5 border-b-2 border-[#0D0D0D] min-w-0">
                 <span
-                  className="text-[11px] font-bold tracking-[0.1em] text-[#0D0D0D] whitespace-nowrap"
+                  className="text-[10.5px] sm:text-[11px] font-bold tracking-[0.08em] sm:tracking-[0.1em] text-[#0D0D0D] whitespace-nowrap truncate min-w-0"
                   style={{ fontFamily: '"JetBrains Mono", monospace' }}
                 >
                   {item.index}. {item.label}
                 </span>
                 <span
-                  className="px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em]"
+                  className="px-1.5 py-0.5 text-[9.5px] font-bold uppercase tracking-[0.1em] shrink-0"
                   style={{
                     fontFamily: '"JetBrains Mono", monospace',
                     backgroundColor: item.badgeBg,

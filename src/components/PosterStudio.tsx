@@ -94,9 +94,12 @@ export function PosterStudio({
 }: PosterStudioProps) {
   const posterRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const studioBarRef = useRef<HTMLDivElement>(null);
+  const dockRef = useRef<HTMLElement>(null);
+  const hintRef = useRef<HTMLParagraphElement>(null);
 
   const [dockTab, setDockTab] = useState<DockTab>('themes');
-  const [displayWidth, setDisplayWidth] = useState(330);
+  const [displayWidth, setDisplayWidth] = useState(320);
   const [isExporting, setIsExporting] = useState(false);
   const [isSharing, setIsSharing] = useState(false);
   const [isDraggingStamp, setIsDraggingStamp] = useState(false);
@@ -106,24 +109,47 @@ export function PosterStudio({
   useEffect(() => {
     const updateWidth = () => {
       const vw = window.innerWidth;
-      const vh = window.innerHeight;
+      const vh = window.visualViewport?.height ?? window.innerHeight;
       const dims = getStageDimensions(aspectRatio);
-      const reservedHeight = vw < 640 ? 375 : 350;
-      const maxByHeight = Math.floor(((vh - reservedHeight) * dims.width) / dims.height);
+
+      const globalHeaderH = 58; // TopBar h-14 (56px) + border-b-2
+      const studioBarH = studioBarRef.current?.offsetHeight ?? 54;
+      const dockH = dockRef.current?.offsetHeight ?? (vw < 640 ? 205 : 175);
+      const hintH = hintRef.current ? hintRef.current.offsetHeight + 8 : 0;
+      const stagePadding = vw < 640 ? 28 : 48;
+
+      const availableHeight = vh - globalHeaderH - studioBarH - dockH - hintH - stagePadding;
+      const maxByHeight = Math.floor((Math.max(180, availableHeight) * dims.width) / dims.height);
 
       if (vw < 420) {
-        setDisplayWidth(Math.max(206, Math.min(vw - 44, maxByHeight)));
+        setDisplayWidth(Math.max(150, Math.min(vw - 36, maxByHeight)));
       } else if (vw < 768) {
-        setDisplayWidth(Math.max(240, Math.min(330, maxByHeight)));
+        setDisplayWidth(Math.max(200, Math.min(340, maxByHeight)));
       } else {
-        setDisplayWidth(Math.max(280, Math.min(360, maxByHeight)));
+        setDisplayWidth(Math.max(240, Math.min(360, maxByHeight)));
       }
     };
 
     updateWidth();
+    const rafId = window.requestAnimationFrame(updateWidth);
+
+    let observer: ResizeObserver | null = null;
+    if (typeof ResizeObserver !== 'undefined') {
+      observer = new ResizeObserver(updateWidth);
+      if (dockRef.current) observer.observe(dockRef.current);
+      if (studioBarRef.current) observer.observe(studioBarRef.current);
+      if (hintRef.current) observer.observe(hintRef.current);
+    }
+
     window.addEventListener('resize', updateWidth);
-    return () => window.removeEventListener('resize', updateWidth);
-  }, [aspectRatio]);
+    window.visualViewport?.addEventListener('resize', updateWidth);
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      observer?.disconnect();
+      window.removeEventListener('resize', updateWidth);
+      window.visualViewport?.removeEventListener('resize', updateWidth);
+    };
+  }, [aspectRatio, dockTab, isSampleMode, rerollError, photoSrc]);
 
   useEffect(() => {
     if (!toastMessage) return;
@@ -304,17 +330,20 @@ export function PosterStudio({
   };
 
   return (
-    <main className="flex-1 w-full bg-[#0D0D0D] flex flex-col justify-between">
+    <main className="flex-1 w-full bg-[#0D0D0D] flex flex-col justify-between min-h-0">
       {/* Top Studio Bar */}
-      <div className="w-full border-b-2 border-[#F7F7F2]/15 bg-[#141414]">
-        <div className="max-w-5xl mx-auto px-3 sm:px-6 py-2 flex items-center justify-between gap-2">
+      <div
+        ref={studioBarRef}
+        className="w-full border-b-2 border-[#F7F7F2]/15 bg-[#141414] shrink-0"
+      >
+        <div className="max-w-5xl mx-auto px-2.5 sm:px-6 py-2 flex items-center justify-between gap-1.5 sm:gap-2">
           <button
             type="button"
             onClick={() => {
               soundEngine.playReelTick();
               onEditAnswers();
             }}
-            className="inline-flex items-center gap-1.5 min-h-[38px] px-2.5 text-xs font-bold uppercase tracking-[0.12em] text-[#F7F7F2] hover:text-[#CCFF00] transition-colors cursor-pointer whitespace-nowrap"
+            className="inline-flex items-center gap-1 sm:gap-1.5 min-h-[38px] px-1.5 sm:px-2.5 text-[11px] sm:text-xs font-bold uppercase tracking-[0.08em] sm:tracking-[0.12em] text-[#F7F7F2] hover:text-[#CCFF00] transition-colors cursor-pointer whitespace-nowrap shrink-0"
             style={{ fontFamily: '"JetBrains Mono", monospace' }}
           >
             <ArrowLeft className="w-3.5 h-3.5 shrink-0" strokeWidth={2.2} aria-hidden="true" />
@@ -325,7 +354,7 @@ export function PosterStudio({
           <div
             role="group"
             aria-label="Poster format"
-            className="inline-flex border-2 border-[#F7F7F2]/30 bg-[#0D0D0D]"
+            className="inline-flex border-2 border-[#F7F7F2]/30 bg-[#0D0D0D] shrink-0"
           >
             {(['9:16', '4:5'] as AspectRatioId[]).map((ratio) => {
               const selected = aspectRatio === ratio;
@@ -334,18 +363,22 @@ export function PosterStudio({
                   key={ratio}
                   type="button"
                   aria-pressed={selected}
+                  aria-label={ratio === '9:16' ? '9:16 STORY' : '4:5 POST'}
                   onClick={() => {
                     soundEngine.playReelTick();
                     onChangeAspectRatio(ratio);
                   }}
-                  className={`min-h-[34px] px-2.5 sm:px-3 text-[10px] font-bold uppercase tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap ${
+                  className={`min-h-[34px] px-2.5 sm:px-3 text-[10px] font-bold uppercase tracking-[0.06em] sm:tracking-[0.08em] transition-colors cursor-pointer whitespace-nowrap ${
                     selected
                       ? 'bg-[#CCFF00] text-[#0D0D0D]'
                       : 'text-[#F7F7F2]/75 hover:text-[#F7F7F2]'
                   }`}
                   style={{ fontFamily: '"JetBrains Mono", monospace' }}
                 >
-                  {ratio === '9:16' ? '9:16 STORY' : '4:5 POST'}
+                  <span className="sm:hidden">{ratio}</span>
+                  <span className="hidden sm:inline">
+                    {ratio === '9:16' ? '9:16 STORY' : '4:5 POST'}
+                  </span>
                 </button>
               );
             })}
@@ -376,7 +409,8 @@ export function PosterStudio({
               type="button"
               onClick={onToggleDrone}
               aria-pressed={droneEnabled}
-              className={`inline-flex items-center gap-1.5 min-h-[36px] px-2.5 border-2 text-[10px] font-bold uppercase tracking-[0.1em] transition-colors cursor-pointer whitespace-nowrap ${
+              aria-label={droneEnabled ? 'Turn ambient score off' : 'Turn ambient score on'}
+              className={`inline-flex items-center gap-1 sm:gap-1.5 min-h-[36px] px-2 sm:px-2.5 border-2 text-[10px] font-bold uppercase tracking-[0.06em] sm:tracking-[0.1em] transition-colors cursor-pointer whitespace-nowrap ${
                 droneEnabled
                   ? 'border-[#FF3B00] bg-[#FF3B00] text-[#0D0D0D]'
                   : 'border-[#F7F7F2]/25 bg-[#0D0D0D] text-[#F7F7F2]/75 hover:text-[#F7F7F2]'
@@ -384,20 +418,23 @@ export function PosterStudio({
               style={{ fontFamily: '"JetBrains Mono", monospace' }}
             >
               <Music className="w-3 h-3 shrink-0" strokeWidth={2.2} aria-hidden="true" />
-              <span>{droneEnabled ? 'SCORE: ON' : 'SCORE: OFF'}</span>
+              <span className="sm:hidden">{droneEnabled ? 'ON' : 'SCORE'}</span>
+              <span className="hidden sm:inline">{droneEnabled ? 'SCORE: ON' : 'SCORE: OFF'}</span>
             </button>
           </div>
         </div>
       </div>
 
       {/* Centered Poster Stage */}
-      <section className="flex-1 flex flex-col items-center justify-center px-4 py-4 sm:py-6">
+      <section className="flex-1 min-h-0 flex flex-col items-center justify-center px-3 sm:px-4 py-2.5 sm:py-5">
         {isSampleMode && (
           <p
-            className="mb-3 text-[10px] font-bold uppercase tracking-[0.16em] text-[#CCFF00] text-center"
+            ref={hintRef}
+            className="mb-2 text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.12em] sm:tracking-[0.16em] text-[#CCFF00] text-center whitespace-nowrap"
             style={{ fontFamily: '"JetBrains Mono", monospace' }}
           >
-            SAMPLE ARCHIVE · DRAG STAMPS DIRECTLY ON POSTER
+            <span className="sm:hidden">SAMPLE · DRAG STAMPS ON POSTER</span>
+            <span className="hidden sm:inline">SAMPLE ARCHIVE · DRAG STAMPS DIRECTLY ON POSTER</span>
           </p>
         )}
 
@@ -453,7 +490,7 @@ export function PosterStudio({
         <div
           role="status"
           aria-live="polite"
-          className="fixed top-2.5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 bg-[#CCFF00] text-[#0D0D0D] border-2 border-[#0D0D0D] text-xs font-bold uppercase tracking-[0.14em]"
+          className="fixed top-[66px] sm:top-3 left-1/2 -translate-x-1/2 z-50 max-w-[calc(100vw-24px)] px-3.5 py-2 bg-[#CCFF00] text-[#0D0D0D] border-2 border-[#0D0D0D] text-[11px] sm:text-xs font-bold uppercase tracking-[0.1em] sm:tracking-[0.14em] whitespace-nowrap truncate"
           style={{
             fontFamily: '"JetBrains Mono", monospace',
             boxShadow: '4px 4px 0px #0D0D0D',
@@ -465,10 +502,11 @@ export function PosterStudio({
 
       {/* Bottom Studio Control Dock */}
       <section
+        ref={dockRef}
         aria-label="Poster studio controls"
-        className="sticky bottom-0 z-30 w-full bg-[#0D0D0D] border-t-2 border-[#F7F7F2]/20"
+        className="w-full bg-[#0D0D0D] border-t-2 border-[#F7F7F2]/20 shrink-0 pb-[max(0.625rem,env(safe-area-inset-bottom))]"
       >
-        <div className="max-w-4xl mx-auto px-3 sm:px-6 py-2.5 flex flex-col gap-2">
+        <div className="max-w-4xl mx-auto px-2.5 sm:px-6 pt-2.5 flex flex-col gap-2">
           {/* Dock Sub-Tabs + Re-roll */}
           <div className="flex items-center justify-between gap-2">
             <div
@@ -553,7 +591,7 @@ export function PosterStudio({
                       aria-selected={isActive}
                       aria-label={tab.label}
                       onClick={() => handleThemeSelect(tab.id)}
-                      className={`min-h-[36px] px-1.5 sm:px-2 text-[9px] sm:text-[9.5px] font-bold tracking-[0.02em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
+                      className={`min-h-[36px] px-1 sm:px-2 text-[8.5px] sm:text-[9.5px] font-bold tracking-[0.01em] sm:tracking-[0.02em] uppercase transition-colors cursor-pointer whitespace-nowrap ${
                         isActive
                           ? 'bg-[#CCFF00] text-[#0D0D0D]'
                           : 'text-[#F7F7F2]/75 hover:text-[#F7F7F2]'
@@ -620,13 +658,13 @@ export function PosterStudio({
                 aria-label="Upload poster photo"
               />
 
-              <div className="flex flex-wrap items-center gap-2">
+              <div className="grid grid-cols-2 sm:flex sm:flex-wrap items-center gap-1.5 sm:gap-2">
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
-                  className="min-h-[36px] px-3 border-2 border-[#F7F7F2] bg-[#F7F7F2] hover:bg-[#CCFF00] text-xs font-bold text-[#0D0D0D] inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  className="min-h-[36px] px-2.5 sm:px-3 border-2 border-[#F7F7F2] bg-[#F7F7F2] hover:bg-[#CCFF00] text-[11px] sm:text-xs font-bold text-[#0D0D0D] inline-flex items-center justify-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <ImagePlus className="w-3.5 h-3.5 text-[#FF3B00]" strokeWidth={2.2} aria-hidden="true" />
+                  <ImagePlus className="w-3.5 h-3.5 text-[#FF3B00] shrink-0" strokeWidth={2.2} aria-hidden="true" />
                   <span>{photoSrc ? 'Replace Photo' : 'Upload Photo'}</span>
                 </button>
 
@@ -634,10 +672,11 @@ export function PosterStudio({
                   <button
                     type="button"
                     onClick={handleCreateSamplePortrait}
-                    className="min-h-[36px] px-3 border-2 border-[#CCFF00] bg-[#0D0D0D] hover:bg-[#CCFF00] text-[#CCFF00] hover:text-[#0D0D0D] text-[10px] font-bold uppercase tracking-[0.08em] cursor-pointer whitespace-nowrap transition-colors"
+                    className="min-h-[36px] px-2 sm:px-3 border-2 border-[#CCFF00] bg-[#0D0D0D] hover:bg-[#CCFF00] text-[#CCFF00] hover:text-[#0D0D0D] text-[9.5px] sm:text-[10px] font-bold uppercase tracking-[0.06em] sm:tracking-[0.08em] cursor-pointer whitespace-nowrap transition-colors"
                     style={{ fontFamily: '"JetBrains Mono", monospace' }}
                   >
-                    Use Studio Silhouette
+                    <span className="sm:hidden">Studio Silhouette</span>
+                    <span className="hidden sm:inline">Use Studio Silhouette</span>
                   </button>
                 )}
 
@@ -645,7 +684,7 @@ export function PosterStudio({
                   <button
                     type="button"
                     onClick={() => onPhotoChange(null)}
-                    className="min-h-[36px] px-2.5 border-2 border-[#F7F7F2]/40 hover:border-[#FF3B00] text-[10px] font-bold uppercase tracking-[0.08em] text-[#F7F7F2]/80 hover:text-[#FF3B00] inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                    className="min-h-[36px] px-2.5 border-2 border-[#F7F7F2]/40 hover:border-[#FF3B00] text-[10px] font-bold uppercase tracking-[0.08em] text-[#F7F7F2]/80 hover:text-[#FF3B00] inline-flex items-center justify-center gap-1 cursor-pointer whitespace-nowrap"
                     style={{ fontFamily: '"JetBrains Mono", monospace' }}
                   >
                     <X className="w-3 h-3" strokeWidth={2.2} aria-hidden="true" />
