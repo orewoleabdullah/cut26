@@ -238,6 +238,14 @@ See [`walkthrough.md`](./walkthrough.md) for the full pre-deployment audit summa
 
 ## Deployment
 
+### Vercel
+The repository includes Vercel Serverless Functions (`api/health.ts` and `api/generate-cut.ts`) and `vercel.json` so `/api/*` routes run automatically alongside the Vite SPA bundle:
+
+1. Push the repository to GitHub/GitLab/Bitbucket and import it into Vercel.
+2. In **Project Settings → Environment Variables**, add `GEMINI_API_KEY` with your Gemini API key (for Production, Preview, and Development as needed).
+3. Deploy (or redeploy after adding the environment variable). `vercel.json` handles building `dist/`, routing `/api/*` to serverless functions, and setting a 30s timeout on `api/generate-cut.ts`.
+
+### Node.js / Docker / Cloud Run
 Build the frontend and start the production Express server:
 
 ```bash

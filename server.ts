@@ -61,11 +61,24 @@ async function startServer() {
       const message = err instanceof Error ? err.message : 'UNKNOWN_ERROR';
       if (message === 'MISSING_GEMINI_API_KEY') {
         res.status(503).json({
-          error: 'Gemini API key is not configured in Settings > Secrets.',
+          error: 'Gemini API key is not configured on the server. Add GEMINI_API_KEY in your environment variables and redeploy.',
         });
         return;
       }
-      console.error('Gemini generation error:', message);
+      const status = (err as { status?: number })?.status;
+      console.error('Gemini generation error:', status ? `[${status}] ` : '', message);
+      if (status === 400 || status === 401 || status === 403) {
+        res.status(502).json({
+          error: 'Gemini API key was rejected. Check GEMINI_API_KEY in your environment variables and redeploy.',
+        });
+        return;
+      }
+      if (status === 429) {
+        res.status(429).json({
+          error: 'API rate limit or quota reached. Please wait a moment and try again.',
+        });
+        return;
+      }
       res.status(502).json({
         error: 'Editorial engine could not typeset this cut. Please try again.',
       });
